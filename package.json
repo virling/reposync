@@ -1,6 +1,6 @@
 {
   "name": "@virling/reposync",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Keep CI workflows and other shared files identical across multiple git repos",
   "type": "module",
   "bin": {
