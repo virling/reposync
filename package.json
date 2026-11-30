@@ -1,7 +1,7 @@
 {
   "name": "@virling/reposync",
   "version": "0.1.0",
-  "description": "Keep shared files identical across sibling git repos",
+  "description": "Keep CI workflows and other shared files identical across multiple git repos",
   "type": "module",
   "bin": {
     "reposync": "bin/reposync.js"
@@ -19,7 +19,10 @@
     "monorepo",
     "github-actions",
     "workflows",
-    "drift"
+    "drift",
+    "multi-repo",
+    "polyrepo",
+    "cli"
   ],
   "repository": {
     "type": "git",
