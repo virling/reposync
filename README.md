@@ -16,17 +16,17 @@ Keep shared files identical across sibling git repos, such as the same GitHub Ac
 
 Put a `reposync.json` next to your repos, or anywhere and pass `--config <file>`. Paths are relative to the config file's folder.
 
+This is the config the Virling repos use. It lives in the npmship repo, which holds the source copies:
+
 ```json
 {
-  "source": "../npmship",
-  "repos": ["../memory", "../ccdoctor", "../ciwhy", "../subagents"],
-  "files": [
-    ".github/workflows/test.yml",
-    ".github/workflows/release.yml",
-    ".github/workflows/ciwhy.yml",
-    ".github/dependabot.yml"
-  ],
-  "ignore": { "../memory": [".github/workflows/release.yml"] }
+  "source": ".",
+  "repos": ["../memory", "../ccdoctor", "../ciwhy", "../subagents", "../reposync", "../commitcheck", "../rulecheck"],
+  "files": [".github/workflows/test.yml", ".github/workflows/release.yml", ".github/workflows/ciwhy.yml", ".github/dependabot.yml"],
+  "ignore": {
+    "../memory": [".github/workflows/release.yml"],
+    "../ciwhy": [".github/workflows/release.yml"]
+  }
 }
 ```
 
@@ -38,59 +38,81 @@ npx @virling/reposync apply --commit "Sync shared workflows"
 npx @virling/reposync check --config ~/sync/reposync.json
 ```
 
+A real run on the Virling repos, with the subagents repo rolled back to before its workflow actions were pinned to commit SHAs:
+
 ```
 $ npx @virling/reposync check
-source ../npmship
+source .
 
-../memory
-  ok    .github/workflows/test.yml: same
-  ok    .github/workflows/release.yml: ignored
-  ok    .github/workflows/ciwhy.yml: same
-  ok    .github/dependabot.yml: same
+in sync
+  ok    ../memory: 3 same, 1 ignored
+  ok    ../ccdoctor: 4 same
+  ok    ../ciwhy: 3 same, 1 ignored
+  ok    ../reposync: 4 same
+  ok    ../commitcheck: 4 same
+  ok    ../rulecheck: 4 same
 
-../ccdoctor
-  ok    .github/workflows/test.yml: same
-  fail  .github/workflows/release.yml: differs
-        --- ../ccdoctor/.github/workflows/release.yml
-        +++ ../npmship/.github/workflows/release.yml
-        @@ -27,7 +27,7 @@ jobs:
+../subagents
+  fail  .github/workflows/test.yml: differs
+        --- ../subagents/.github/workflows/test.yml
+        +++ .github/workflows/test.yml
+        @@ -16,8 +16,8 @@ jobs:
+                 os: [ubuntu-latest, macos-latest]
+                 node: [20, 22, 24]
+             steps:
+        -      - uses: actions/checkout@v7
+        -      - uses: actions/setup-node@v7
+        +      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        +      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+                 with:
+                   node-version: ${{ matrix.node }}
                - run: npm test
-               - name: Publish
-        -        run: npm publish --provenance --access public
-        +        run: npm publish --provenance --access public --tag "$NPM_TAG"
-  ok    .github/workflows/ciwhy.yml: same
+  fail  .github/workflows/release.yml: differs
+        --- ../subagents/.github/workflows/release.yml
+        +++ .github/workflows/release.yml
+        @@ -19,10 +19,10 @@ jobs:
+             env:
+               TAG: ${{ inputs.tag || github.ref_name }}
+             steps:
+        -      - uses: actions/checkout@v7
+        +      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                 with:
+                   ref: ${{ env.TAG }}
+        -      - uses: actions/setup-node@v7
+        +      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+                 with:
+                   node-version: 24
+                   registry-url: https://registry.npmjs.org
+  fail  .github/workflows/ciwhy.yml: differs
+        --- ../subagents/.github/workflows/ciwhy.yml
+        +++ .github/workflows/ciwhy.yml
+        @@ -13,4 +13,4 @@ jobs:
+               actions: read
+               pull-requests: write
+             steps:
+        -      - uses: virling/ciwhy@v0
+        +      - uses: virling/ciwhy@fb039ec0d05bc5644dcc15314a8b44a33627d53f # v0.2.2
   fail  .github/dependabot.yml: missing
 
-../ciwhy
-  ok    .github/workflows/test.yml: same
-  ok    .github/workflows/release.yml: same
-  ok    .github/workflows/ciwhy.yml: same
-  ok    .github/dependabot.yml: same
+22 same, 3 differs, 1 missing, 2 ignored
+
+$ npx @virling/reposync apply --commit "Sync shared workflows from npmship"
+unchanged
+  ok    ../memory
+  ok    ../ccdoctor
+  ok    ../ciwhy
+  ok    ../reposync
+  ok    ../commitcheck
+  ok    ../rulecheck
 
 ../subagents
-  ok    .github/workflows/test.yml: same
-  ok    .github/workflows/release.yml: same
-  ok    .github/workflows/ciwhy.yml: same
-  ok    .github/dependabot.yml: same
-
-13 same, 1 differs, 1 missing, 1 ignored
-
-$ npx @virling/reposync apply --commit "Sync shared workflows"
-../memory
-  ok    nothing to change
-
-../ccdoctor
+  ok    .github/workflows/test.yml: copied
   ok    .github/workflows/release.yml: copied
+  ok    .github/workflows/ciwhy.yml: copied
   ok    .github/dependabot.yml: copied
-  ok    committed 4e1c9a2
+  ok    committed a7607a1
 
-../ciwhy
-  ok    nothing to change
-
-../subagents
-  ok    nothing to change
-
-Copied 2 files into 1 repo, 1 commit, nothing pushed
+Copied 4 files into 1 repo, 1 commit, nothing pushed
 ```
 
 The diff shows what `apply` would change in that repo: `-` lines go away, `+` lines come from the source.
