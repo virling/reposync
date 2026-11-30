@@ -16,7 +16,7 @@ test("check reports same, differs with a diff, missing and ignored, and exits 1"
   const { cfg } = workspace(config, repos);
   const r = run(cfg, "check");
   assert.equal(r.code, 1, r.err);
-  assert.match(r.out, /^source \.\.\/src\n\n\.\.\/a\n {2}ok {4}\.github\/workflows\/test\.yml: same\n/);
+  assert.match(r.out, /^source \.\.\/src\n\nin sync\n {2}ok {4}\.\.\/a: 3 same\n/);
   assert.match(r.out, /\.\.\/b\n {2}fail {2}\.github\/workflows\/test\.yml: differs\n/);
   assert.match(r.out, /\n {8}--- \.\.\/b\/\.github\/workflows\/test\.yml\n {8}\+\+\+ \.\.\/src\/\.github\/workflows\/test\.yml\n/);
   assert.doesNotMatch(r.out, /diff --git|index [0-9a-f]/);

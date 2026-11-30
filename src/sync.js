@@ -69,7 +69,14 @@ function sections(rows) {
 }
 
 export function formatCheck(c) {
-  const rows = c.results.map((r) => ({ section: r.repo, level: r.status === "same" || r.status === "ignored" ? "ok" : "fail", name: r.file, detail: r.status, extra: r.diff }));
+  const clean = (r) => r.status === "same" || r.status === "ignored";
+  const repos = [...new Set(c.results.map((r) => r.repo))];
+  const inSync = repos.filter((repo) => c.results.filter((r) => r.repo === repo).every(clean));
+  const tally = (list) => ["same", "ignored"].map((s) => [list.filter((r) => r.status === s).length, s]).filter(([n]) => n).map(([n, s]) => `${n} ${s}`).join(", ");
+  const rows = [
+    ...inSync.map((repo) => ({ section: "in sync", level: "ok", name: repo, detail: tally(c.results.filter((r) => r.repo === repo)) })),
+    ...c.results.filter((r) => !inSync.includes(r.repo)).map((r) => ({ section: r.repo, level: clean(r) ? "ok" : "fail", name: r.file, detail: r.status, extra: r.diff })),
+  ];
   const count = (s) => c.results.filter((r) => r.status === s).length;
   return [`source ${c.source}`, "", ...sections(rows), `${count("same")} same, ${count("differs")} differs, ${count("missing")} missing, ${count("ignored")} ignored`].join("\n");
 }
@@ -77,7 +84,7 @@ export function formatCheck(c) {
 export function formatApply(a, { commit } = {}) {
   const rows = [];
   for (const r of a.repos) {
-    if (!r.files.length) rows.push({ section: r.repo, level: "ok", name: "nothing to change" });
+    if (!r.files.length) rows.push({ section: "unchanged", level: "ok", name: r.repo });
     else if (r.dirty.length) rows.push({ section: r.repo, level: "fail", name: "refused", detail: `uncommitted changes in ${r.dirty.join(", ")}` });
     else {
       for (const f of r.files) rows.push({ section: r.repo, level: "ok", name: f, detail: "copied" });

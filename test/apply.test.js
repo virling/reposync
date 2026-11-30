@@ -20,7 +20,7 @@ test("apply copies missing and differing files, creates folders, and leaves them
   const { root, cfg } = workspace(config, repos);
   const r = run(cfg, "apply");
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /\.\.\/a\n {2}ok {4}nothing to change\n/);
+  assert.match(r.out, /^unchanged\n {2}ok {4}\.\.\/a\n/);
   assert.match(r.out, /\.\.\/b\n {2}ok {4}\.github\/workflows\/test\.yml: copied\n {2}ok {4}\.github\/workflows\/release\.yml: copied\n {2}ok {4}\.github\/dependabot\.yml: copied\n/);
   assert.match(r.out, /Copied 4 files into 2 repos\. Left uncommitted; review and commit them yourself$/m);
   assert.equal(read(root, "b", R), "release v2\n");
